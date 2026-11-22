@@ -9,6 +9,7 @@ interface CourseCardProps {
   isActive?: boolean
   isSelected?: boolean
   onSelect?: () => void
+  onOpenDetails?: () => void
 }
 
 export default function CourseCard({
@@ -19,6 +20,7 @@ export default function CourseCard({
   isActive = true,
   isSelected = false,
   onSelect,
+  onOpenDetails,
 }: CourseCardProps) {
   const [isOpen, setIsOpen] = useState(false)
 
@@ -47,6 +49,11 @@ export default function CourseCard({
       {onSelect && (
         <button className="course-card__select" type="button" onClick={onSelect}>
           Обрати курс <span aria-hidden="true">→</span>
+        </button>
+      )}
+      {onOpenDetails && (
+        <button className="course-card__details-button" type="button" onClick={onOpenDetails}>
+          Деталі курсу <span aria-hidden="true">→</span>
         </button>
       )}
     </article>

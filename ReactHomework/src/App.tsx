@@ -17,6 +17,7 @@ import AssignmentDetailsSkeleton from './components/AssignmentDetailsSkeleton'
 import { assignments, getAssignments } from './data/assignments'
 import { useQuery } from '@tanstack/react-query'
 import { getUserProfile } from './data/profile'
+import CourseDetailsPage from './components/CourseDetailsPage'
 
 const initialCourses: CourseType[] = [
   ...courseDetailsData.map((course, index) => ({
@@ -100,6 +101,17 @@ function ReviewCard({ author, rating, text }: typeof bookReviews[number]) {
   )
 }
 
+function ProtectedPage({ onLogin }: { onLogin: () => void }) {
+  return (
+    <main className="protected-page">
+      <p className="eyebrow">Захищений розділ</p>
+      <h1>Потрібна авторизація<span>.</span></h1>
+      <p>Увійдіть в акаунт, щоб переглянути цей розділ.</p>
+      <button type="button" onClick={onLogin}>Увійти в акаунт</button>
+    </main>
+  )
+}
+
 function CityTask() {
   return (
     <main className="content-grid">
@@ -178,7 +190,10 @@ function BookTask() {
 }
 
 function App() {
-  const [view, setView] = useState<'homework' | 'homework-detail' | 'schedule' | 'tasks'>('homework')
+  type AppView = 'homework' | 'homework-detail' | 'course-detail' | 'profile' | 'schedule' | 'tasks'
+  const [view, setView] = useState<AppView>('homework')
+  const [isAuthenticated, setIsAuthenticated] = useState(() => localStorage.getItem('app_authenticated') !== 'false')
+  const [selectedCourseDetailsId, setSelectedCourseDetailsId] = useState(initialCourses[0].id)
   const [task, setTask] = useState<'city' | 'book'>('city')
   const [selectedHomework, setSelectedHomework] = useState(0)
   const [searchQuery, setSearchQuery] = useState<string>('')
@@ -200,6 +215,40 @@ function App() {
   useEffect(() => {
     localStorage.setItem('selectedCourseId', selectedCourseId)
   }, [selectedCourseId])
+
+  useEffect(() => {
+    const route = window.location.hash.replace('#', '')
+    const routeMap: Record<string, AppView> = {
+      '/homework': 'homework',
+      '/profile': 'profile',
+      '/schedule': 'schedule',
+      '/tasks': 'tasks',
+    }
+    if (routeMap[route]) setView(routeMap[route])
+  }, [])
+
+  const navigate = (nextView: AppView) => {
+    setView(nextView)
+    const routes: Record<AppView, string> = {
+      homework: '/homework',
+      'homework-detail': '/homework',
+      'course-detail': '/courses',
+      profile: '/profile',
+      schedule: '/schedule',
+      tasks: '/tasks',
+    }
+    window.location.hash = routes[nextView]
+  }
+
+  const login = () => {
+    setIsAuthenticated(true)
+    localStorage.setItem('app_authenticated', 'true')
+  }
+
+  const logout = () => {
+    setIsAuthenticated(false)
+    localStorage.setItem('app_authenticated', 'false')
+  }
 
   const [userProfile, setUserProfile] = useState({
     isOnline: true,
@@ -256,6 +305,7 @@ function App() {
 
   const isTasks = view === 'tasks'
   const isHomeworkView = view === 'homework' || view === 'homework-detail'
+  const selectedCourseDetails = courseDetailsData.find((course) => course.id === selectedCourseDetailsId) || courseDetailsData[0]
   return (
     <div className={`app-shell ${isTasks ? 'tasks-shell' : ''}`}>
       <Toaster position="top-right" toastOptions={{ className: 'study-toast' }} />
@@ -286,13 +336,21 @@ function App() {
             </div>
           </div>
           <button className={view === 'schedule' ? 'active' : ''} onClick={() => setView('schedule')}>Розклад</button>
+          <button className={view === 'profile' ? 'active' : ''} onClick={() => navigate('profile')}>Профіль</button>
           <button className={view === 'tasks' && task === 'city' ? 'active' : ''} onClick={() => { setTask('city'); setView('tasks') }}>Завдання 1</button>
           <button className={view === 'tasks' && task === 'book' ? 'active' : ''} onClick={() => { setTask('book'); setView('tasks') }}>Завдання 2</button>
         </nav>
-        <span className="header-status"><span aria-hidden="true" /> вересень 2026</span>
+        <button
+          className="header-status header-status--button"
+          type="button"
+          onClick={isAuthenticated ? logout : login}
+        >
+          <span aria-hidden="true" /> {isAuthenticated ? 'Вийти' : 'Увійти'}
+        </button>
       </header>
 
       {view === 'homework' && (
+        isAuthenticated ? (
         <>
           <Header studentName="Владислав" />
           <StudentProfile
@@ -350,6 +408,10 @@ function App() {
                           isActive={course.completedLessons < course.totalLessons}
                           isSelected={selectedCourseId === course.id}
                           onSelect={() => setSelectedCourseId(course.id)}
+                          onOpenDetails={() => {
+                            setSelectedCourseDetailsId(course.id)
+                            navigate('course-detail')
+                          }}
                         />
                       </div>
                     ))
@@ -366,29 +428,59 @@ function App() {
               onCompleteLesson={handleCompleteLesson}
               onResetProgress={handleResetProgress}
             />
-            <ProfileEditor />
             <FocusTimer />
             <StudyReminder />
             <StudyLogs onRegister={registerStudyLogs} />
           </main>
           <footer className="site-footer">React + TypeScript <span>Обʼєднаний проєкт / 2026</span></footer>
         </>
+        ) : (
+          <ProtectedPage onLogin={login} />
+        )
       )}
 
       {view === 'homework-detail' && (
-        <Suspense fallback={<AssignmentDetailsSkeleton />}>
-          {assignmentList[selectedHomework] && (
-            <AssignmentDetails
-              key={assignmentList[selectedHomework].id}
-              assignment={assignmentList[selectedHomework]}
-              number={`0${selectedHomework + 1}`}
-              onBack={() => setView('homework')}
-            />
-          )}
-        </Suspense>
+        isAuthenticated ? (
+          <Suspense fallback={<AssignmentDetailsSkeleton />}>
+            {assignmentList[selectedHomework] && (
+              <AssignmentDetails
+                key={assignmentList[selectedHomework].id}
+                assignment={assignmentList[selectedHomework]}
+                number={`0${selectedHomework + 1}`}
+                onBack={() => navigate('homework')}
+              />
+            )}
+          </Suspense>
+        ) : (
+          <ProtectedPage onLogin={login} />
+        )
+      )}
+
+      {view === 'course-detail' && (
+        <CourseDetailsPage
+          course={selectedCourseDetails}
+          isAuthenticated={isAuthenticated}
+          onBack={() => navigate('homework')}
+          onLogin={login}
+        />
+      )}
+
+      {view === 'profile' && (
+        isAuthenticated ? (
+          <main>
+            <div className="page-intro">
+              <p className="eyebrow">Особистий кабінет студента</p>
+              <h1>Редагування<br /><em>профілю.</em></h1>
+            </div>
+            <ProfileEditor />
+          </main>
+        ) : (
+          <ProtectedPage onLogin={login} />
+        )
       )}
 
       {view === 'schedule' && (
+        isAuthenticated ? (
         <main>
           <div className="page-intro">
             <p className="eyebrow">Особистий кабінет студента</p>
@@ -411,6 +503,9 @@ function App() {
             </div>
           </section>
         </main>
+        ) : (
+          <ProtectedPage onLogin={login} />
+        )
       )}
 
       {view === 'tasks' && (

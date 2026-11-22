@@ -1308,6 +1308,192 @@ h1 em {
 .course-card__select span {
   margin-left: 8px;
 }
+.course-card__details-button {
+  background: var(--ink);
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+  display: block;
+  font: 10px "Space Mono", monospace;
+  margin-top: 10px;
+  padding: 8px 10px;
+  text-transform: uppercase;
+}
+.course-card__details-button span {
+  margin-left: 6px;
+}
+.header-status--button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.protected-page {
+  margin: 0 auto;
+  max-width: 760px;
+  min-height: 52vh;
+  padding: 90px 30px;
+}
+.protected-page h1,
+.course-detail h1 {
+  font: 400 62px/0.95 "DM Serif Display", Georgia, serif;
+  letter-spacing: -0.04em;
+  margin: 18px 0;
+}
+.protected-page h1 span,
+.course-detail h1 span {
+  color: var(--coral);
+}
+.protected-page p {
+  color: var(--muted);
+  margin-bottom: 25px;
+}
+.protected-page button,
+.course-detail__login button,
+.course-detail__review-form > button {
+  background: var(--ink);
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+  font: 11px "Space Mono", monospace;
+  padding: 12px 15px;
+  text-transform: uppercase;
+}
+.course-detail {
+  padding: 30px 5.5vw 90px;
+}
+.course-detail__hero {
+  align-items: end;
+  display: grid;
+  gap: 40px;
+  grid-template-columns: 1fr 260px;
+  padding: 45px 0 60px;
+}
+.course-detail__hero .lead {
+  max-width: 760px;
+}
+.course-detail__summary {
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  gap: 8px;
+  padding: 25px;
+}
+.course-detail__summary span {
+  color: #aebbc0;
+  font: 10px "Space Mono", monospace;
+  text-transform: uppercase;
+}
+.course-detail__summary strong {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.course-detail__content {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 55px;
+  grid-template-columns: 1fr 42%;
+  padding-top: 55px;
+}
+.course-detail h2 {
+  font: 400 46px "DM Serif Display", Georgia, serif;
+  margin: 15px 0 28px;
+}
+.course-detail__modules ol,
+.course-detail__review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.course-detail__modules li {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 15px;
+  grid-template-columns: 35px 1fr auto;
+  padding: 18px 0;
+}
+.course-detail__modules li > span {
+  color: var(--muted);
+  font: 11px "Space Mono", monospace;
+}
+.course-detail__modules li strong {
+  font-size: 15px;
+}
+.course-detail__modules li b {
+  color: var(--coral);
+  font: 9px "Space Mono", monospace;
+  text-transform: uppercase;
+}
+.course-detail__modules li.is-completed b {
+  color: #2e7b43;
+}
+.course-detail__review-list {
+  display: grid;
+  gap: 12px;
+}
+.course-detail__review-list article {
+  background: #f4f1e8;
+  border-left: 3px solid var(--green);
+  padding: 18px;
+}
+.course-detail__review-list article > div {
+  display: flex;
+  justify-content: space-between;
+}
+.course-detail__review-list article span {
+  color: #d49a24;
+  letter-spacing: 2px;
+}
+.course-detail__review-list article p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 10px 0 0;
+}
+.course-detail__review-form,
+.course-detail__login {
+  border-top: 1px solid var(--line);
+  margin-top: 25px;
+  padding-top: 22px;
+}
+.course-detail__review-form fieldset {
+  border: 0;
+  margin: 0 0 15px;
+  padding: 0;
+}
+.course-detail__review-form legend,
+.course-detail__review-form label {
+  color: var(--muted);
+  display: block;
+  font: 10px "Space Mono", monospace;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+.course-detail__review-form fieldset button {
+  background: transparent;
+  border: 0;
+  color: #c8c8c0;
+  cursor: pointer;
+  font-size: 22px;
+  padding: 2px 4px;
+}
+.course-detail__review-form fieldset button.is-selected {
+  color: #d49a24;
+}
+.course-detail__review-form textarea {
+  border: 1px solid var(--line);
+  display: block;
+  font: 12px/1.5 "Space Mono", monospace;
+  margin: 7px 0 12px;
+  padding: 12px;
+  resize: vertical;
+  width: 100%;
+}
+.course-detail__login p {
+  color: var(--muted);
+  font-size: 13px;
+}
 .course-card__details {
   color: var(--muted);
   font-size: 12px;
