@@ -1,19 +1,13 @@
 import { useFieldArray, useForm, Controller } from 'react-hook-form'
 import Select, { type MultiValue } from 'react-select'
 import toast from 'react-hot-toast'
+import { useEffect } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getUserProfile, updateUserProfile, type UserProfile } from '../data/profile'
 
 interface LanguageOption {
   value: string
   label: string
-}
-
-interface ProfileFormValues {
-  fullName: string
-  email: string
-  phones: { value: string }[]
-  languages: LanguageOption[]
-  specialty: string
-  isOnline: boolean
 }
 
 const languageOptions: LanguageOption[] = [
@@ -24,7 +18,7 @@ const languageOptions: LanguageOption[] = [
   { value: 'fr', label: 'Французька' },
 ]
 
-const initialProfile: ProfileFormValues = {
+const initialProfile: UserProfile = {
   fullName: 'Ваше Імʼя',
   email: '',
   phones: [{ value: '' }],
@@ -34,34 +28,40 @@ const initialProfile: ProfileFormValues = {
 }
 
 export default function ProfileEditor() {
+  const queryClient = useQueryClient()
+  const profileQuery = useQuery({
+    queryKey: ['user-profile'],
+    queryFn: getUserProfile,
+  })
   const {
     control,
     register,
     handleSubmit,
     watch,
+    reset,
     formState: { errors },
-  } = useForm<ProfileFormValues>({ defaultValues: initialProfile })
+  } = useForm<UserProfile>({ defaultValues: initialProfile })
   const { fields, append, remove } = useFieldArray({ control, name: 'phones' })
   const profile = watch()
 
-  const onSubmit = async (values: ProfileFormValues) => {
-    try {
-      const response = await fetch('/api/update-profile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      })
-      const result: unknown = await response.json()
-      if (!response.ok) {
-        const message = typeof result === 'object' && result !== null && 'error' in result && typeof result.error === 'string'
-          ? result.error
-          : 'Не вдалося зберегти профіль'
-        throw new Error(message)
-      }
+  useEffect(() => {
+    if (profileQuery.data) reset(profileQuery.data)
+  }, [profileQuery.data, reset])
+
+  const profileMutation = useMutation({
+    mutationFn: updateUserProfile,
+    onSuccess: (savedProfile) => {
+      queryClient.setQueryData<UserProfile>(['user-profile'], savedProfile)
+      reset(savedProfile)
       toast.success('Профіль збережено')
-    } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : 'Не вдалося зберегти профіль')
-    }
+    },
+    onError: (error: Error) => {
+      toast.error(error.message)
+    },
+  })
+
+  const onSubmit = (values: UserProfile) => {
+    profileMutation.mutate(values)
   }
 
   return (
@@ -150,7 +150,9 @@ export default function ProfileEditor() {
           Онлайн
         </label>
 
-        <button className="profile-editor__submit" type="submit">Зберегти профіль</button>
+        <button className="profile-editor__submit" type="submit" disabled={profileMutation.isPending}>
+          {profileMutation.isPending ? 'Зберігаємо...' : 'Зберегти профіль'}
+        </button>
       </form>
       <aside className="profile-badge" aria-label="Попередній перегляд профілю">
         <span className="profile-badge__label">Student profile</span>

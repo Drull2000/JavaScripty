@@ -15,8 +15,8 @@ import { courseDetailsData } from './data/courses'
 import AssignmentDetails from './components/AssignmentDetails'
 import AssignmentDetailsSkeleton from './components/AssignmentDetailsSkeleton'
 import { assignments, getAssignments } from './data/assignments'
-import { useQuery } from '@tanstack/react-query'
-import { getUserProfile } from './data/profile'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getUserProfile, updateUserProfile, type UserProfile } from './data/profile'
 import CourseDetailsPage from './components/CourseDetailsPage'
 
 const initialCourses: CourseType[] = [
@@ -250,24 +250,22 @@ function App() {
     localStorage.setItem('app_authenticated', 'false')
   }
 
-  const [userProfile, setUserProfile] = useState({
-    isOnline: true,
-  })
+  const queryClient = useQueryClient()
   const profileQuery = useQuery({
     queryKey: ['user-profile'],
     queryFn: getUserProfile,
+  })
+  const profileMutation = useMutation({
+    mutationFn: updateUserProfile,
+    onSuccess: (savedProfile) => {
+      queryClient.setQueryData<UserProfile>(['user-profile'], savedProfile)
+    },
   })
   const assignmentsQuery = useQuery({
     queryKey: ['assignments'],
     queryFn: getAssignments,
   })
   const assignmentList = assignmentsQuery.data ?? assignments
-
-  useEffect(() => {
-    if (profileQuery.data) {
-      setUserProfile({ isOnline: profileQuery.data.isOnline })
-    }
-  }, [profileQuery.data])
 
   const filteredCourses = courses.filter((course: CourseType) =>
     course.title.toLowerCase().includes(searchQuery.toLowerCase()),
@@ -300,7 +298,18 @@ function App() {
   }
 
   const handleTransfer = () => {
-    setUserProfile((profile) => ({ ...profile, isOnline: !profile.isOnline }))
+    if (!profileQuery.data || profileMutation.isPending) return
+
+    const updatedProfile = {
+      ...profileQuery.data,
+      isOnline: !profileQuery.data.isOnline,
+    }
+    queryClient.setQueryData<UserProfile>(['user-profile'], updatedProfile)
+    profileMutation.mutate(updatedProfile, {
+      onError: () => {
+        queryClient.setQueryData<UserProfile>(['user-profile'], profileQuery.data)
+      },
+    })
   }
 
   const isTasks = view === 'tasks'
@@ -356,7 +365,7 @@ function App() {
           <StudentProfile
             name={profileQuery.data?.fullName || 'Владислав'}
             group="P-410"
-            isOnline={userProfile.isOnline}
+            isOnline={profileQuery.data?.isOnline ?? true}
             onTransfer={handleTransfer}
           />
           <main>

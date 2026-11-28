@@ -48,6 +48,17 @@ function isRecord(value: unknown): value is JsonRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function isValidProfile(value: unknown): value is JsonRecord {
+  if (!isRecord(value)) return false
+  if (typeof value.fullName !== 'string' || typeof value.email !== 'string') return false
+  if (typeof value.specialty !== 'string' || typeof value.isOnline !== 'boolean') return false
+  if (!Array.isArray(value.phones) || !value.phones.every((phone) =>
+    isRecord(phone) && typeof phone.value === 'string')) return false
+  if (!Array.isArray(value.languages) || !value.languages.every((language) =>
+    isRecord(language) && typeof language.value === 'string' && typeof language.label === 'string')) return false
+  return true
+}
+
 export async function handleApiRequest(request: IncomingMessage, response: ServerResponse): Promise<boolean> {
   const url = new URL(request.url ?? '/', 'http://localhost')
 
@@ -73,8 +84,8 @@ export async function handleApiRequest(request: IncomingMessage, response: Serve
 
     if (url.pathname === '/api/update-profile' && request.method === 'POST') {
       const body = await readBody(request)
-      if (!isRecord(body) || typeof body.fullName !== 'string' || typeof body.email !== 'string' || !Array.isArray(body.phones) || !Array.isArray(body.languages)) {
-        sendJson(response, 400, { error: 'Профіль має містити fullName, email, phones і languages' })
+      if (!isValidProfile(body)) {
+        sendJson(response, 400, { error: 'Профіль містить некоректні дані' })
         return true
       }
 
