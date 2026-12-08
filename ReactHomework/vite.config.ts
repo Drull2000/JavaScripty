@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
+import { fileURLToPath, URL } from 'node:url'
 import { handleApiRequest } from './server/api.js'
 
 const apiPlugin = (): Plugin => ({
@@ -19,4 +20,9 @@ const apiPlugin = (): Plugin => ({
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), apiPlugin()],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
 })
