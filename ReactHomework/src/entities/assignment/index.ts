@@ -1,0 +1,5 @@
+export { getAssignmentById, getAssignmentResource, getAssignments, executeAssignment, updateAssignmentStatus } from './api/assignmentApi'
+export { assignments } from './model/fixtures'
+export type { Assignment } from './model/types'
+export { AssignmentDetailsSkeleton } from './ui/AssignmentDetailsSkeleton'
+export { HomeworkCard } from './ui/HomeworkCard'
