@@ -15,4 +15,8 @@
 
 - `npm run dev` — локальний сервер розробки;
 - `npm run build` — перевірка TypeScript і production-збірка;
-- `npm run lint` — перевірка Oxlint.
+- `npm run lint` — перевірка Oxlint;
+- `npm test` — запуск тестів компонентів.
+
+MSW запускається в браузері автоматично та обробляє запити до API із
+`src/mocks/handlers.ts`, тому бекенд для роботи інтерфейсу не потрібен.
