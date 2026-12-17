@@ -1,18 +1,20 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import clsx from 'clsx'
 
 interface CourseCardProps {
+  id: string
   title: string
   teacher: string
   credits: number
   description?: string
   isActive?: boolean
   isSelected?: boolean
-  onSelect?: () => void
-  onOpenDetails?: () => void
+  onSelect?: (courseId: string) => void
+  onOpenDetails?: (courseId: string) => void
 }
 
-export function CourseCard({
+export const CourseCard = memo(function CourseCard({
+  id,
   title,
   teacher,
   credits,
@@ -34,7 +36,7 @@ export function CourseCard({
     >
       <h3>{title}</h3>
       {description && <p className="course-card__description">{description}</p>}
-      <button className="course-card__toggle" type="button" onClick={() => setIsOpen(!isOpen)}>
+      <button className="course-card__toggle" type="button" onClick={() => setIsOpen((open) => !open)}>
         {isOpen ? 'Сховати' : 'Показати'}
       </button>
       {isOpen && (
@@ -47,15 +49,15 @@ export function CourseCard({
         </div>
       )}
       {onSelect && (
-        <button className="course-card__select" type="button" onClick={onSelect}>
+        <button className="course-card__select" type="button" onClick={() => onSelect(id)}>
           Обрати курс <span aria-hidden="true">→</span>
         </button>
       )}
       {onOpenDetails && (
-        <button className="course-card__details-button" type="button" onClick={onOpenDetails}>
+        <button className="course-card__details-button" type="button" onClick={() => onOpenDetails(id)}>
           Деталі курсу <span aria-hidden="true">→</span>
         </button>
       )}
     </article>
   )
-}
+})

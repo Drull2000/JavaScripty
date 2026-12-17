@@ -1,17 +1,24 @@
-import { Suspense, useCallback, useRef, useState, useEffect, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CourseCard, courseDetailsData, selectCoursesByTitle, type Course } from '@/entities/course'
 import { AssignmentDetailsSkeleton, HomeworkCard, assignments, getAssignments } from '@/entities/assignment'
 import { getUserProfile, updateUserProfile, type UserProfile, StudentProfile } from '@/entities/profile'
-import { AssignmentDetails } from '@/features/complete-assignment'
 import { CourseProgress } from '@/features/course-progress'
 import { FocusTimer } from '@/features/focus-timer'
-import { ProfileEditor } from '@/features/profile-edit'
 import { StudyLogs, type AddStudyLog } from '@/features/study-logs'
 import { StudyReminder } from '@/features/study-reminder'
 import { Section } from '@/shared/ui'
 import { Header } from './ui/StudentHeader'
-import { CourseDetailsPage } from './ui/CourseDetailsPage'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+const AssignmentDetails = lazy(() =>
+  import('@/features/complete-assignment').then((module) => ({ default: module.AssignmentDetails })),
+)
+const CourseDetailsPage = lazy(() =>
+  import('./ui/CourseDetailsPage').then((module) => ({ default: module.CourseDetailsPage })),
+)
+const ProfileEditor = lazy(() =>
+  import('@/features/profile-edit').then((module) => ({ default: module.ProfileEditor })),
+)
 
 const initialCourses: Course[] = [
   ...courseDetailsData.map((course, index) => ({
@@ -221,7 +228,7 @@ export function StudentDashboardPage() {
     if (routeMap[route]) setView(routeMap[route])
   }, [])
 
-  const navigate = (nextView: AppView) => {
+  const navigate = useCallback((nextView: AppView) => {
     setView(nextView)
     const routes: Record<AppView, string> = {
       homework: '/homework',
@@ -232,17 +239,17 @@ export function StudentDashboardPage() {
       tasks: '/tasks',
     }
     window.location.hash = routes[nextView]
-  }
+  }, [])
 
-  const login = () => {
+  const login = useCallback(() => {
     setIsAuthenticated(true)
     localStorage.setItem('app_authenticated', 'true')
-  }
+  }, [])
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setIsAuthenticated(false)
     localStorage.setItem('app_authenticated', 'false')
-  }
+  }, [])
 
   const queryClient = useQueryClient()
   const profileQuery = useQuery({
@@ -261,7 +268,10 @@ export function StudentDashboardPage() {
   })
   const assignmentList = assignmentsQuery.data ?? assignments
 
-  const filteredCourses = selectCoursesByTitle(courses, searchQuery)
+  const filteredCourses = useMemo(
+    () => selectCoursesByTitle(courses, searchQuery),
+    [courses, searchQuery],
+  )
 
   const activeCourse = courses.find((course: Course) => course.id === selectedCourseId) || courses[0]
 
@@ -269,7 +279,7 @@ export function StudentDashboardPage() {
     studyLogAdderRef.current = addLog
   }, [])
 
-  const handleCompleteLesson = () => {
+  const handleCompleteLesson = useCallback(() => {
     const lessonNumber = activeCourse.completedLessons + 1
     studyLogAdderRef.current?.(activeCourse.title, lessonNumber)
     setCourses((prevCourses: Course[]) =>
@@ -279,15 +289,28 @@ export function StudentDashboardPage() {
           : c
       )
     )
-  }
+  }, [activeCourse, selectedCourseId])
 
-  const handleResetProgress = () => {
+  const handleResetProgress = useCallback(() => {
     setCourses((prevCourses: Course[]) =>
       prevCourses.map((c: Course) =>
         c.id === selectedCourseId ? { ...c, completedLessons: 0 } : c
       )
     )
-  }
+  }, [selectedCourseId])
+
+  const handleSelectCourse = useCallback((courseId: string) => {
+    setSelectedCourseId(courseId)
+  }, [])
+
+  const handleOpenCourseDetails = useCallback((courseId: string) => {
+    setSelectedCourseDetailsId(courseId)
+    navigate('course-detail')
+  }, [navigate])
+
+  const handleBackFromCourseDetails = useCallback(() => {
+    navigate('homework')
+  }, [navigate])
 
   const handleTransfer = () => {
     if (!profileQuery.data || profileMutation.isPending) return
@@ -407,11 +430,8 @@ export function StudentDashboardPage() {
                           {...course}
                           isActive={course.completedLessons < course.totalLessons}
                           isSelected={selectedCourseId === course.id}
-                          onSelect={() => setSelectedCourseId(course.id)}
-                          onOpenDetails={() => {
-                            setSelectedCourseDetailsId(course.id)
-                            navigate('course-detail')
-                          }}
+                          onSelect={handleSelectCourse}
+                          onOpenDetails={handleOpenCourseDetails}
                         />
                       </div>
                     ))
@@ -457,12 +477,20 @@ export function StudentDashboardPage() {
       )}
 
       {view === 'course-detail' && (
-        <CourseDetailsPage
-          course={selectedCourseDetails}
-          isAuthenticated={isAuthenticated}
-          onBack={() => navigate('homework')}
-          onLogin={login}
-        />
+        <Suspense
+          fallback={
+            <main className="course-detail" aria-busy="true">
+              <p role="status">Завантаження деталей курсу...</p>
+            </main>
+          }
+        >
+          <CourseDetailsPage
+            course={selectedCourseDetails}
+            isAuthenticated={isAuthenticated}
+            onBack={handleBackFromCourseDetails}
+            onLogin={login}
+          />
+        </Suspense>
       )}
 
       {view === 'profile' && (
@@ -472,7 +500,15 @@ export function StudentDashboardPage() {
               <p className="eyebrow">Особистий кабінет студента</p>
               <h1>Редагування<br /><em>профілю.</em></h1>
             </div>
-            <ProfileEditor />
+            <Suspense
+              fallback={
+                <section className="profile-editor" aria-busy="true">
+                  <p role="status">Завантаження профілю...</p>
+                </section>
+              }
+            >
+              <ProfileEditor />
+            </Suspense>
           </main>
         ) : (
           <ProtectedPage onLogin={login} />
