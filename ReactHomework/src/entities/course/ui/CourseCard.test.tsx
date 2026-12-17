@@ -4,14 +4,14 @@ import { CourseCard } from './CourseCard'
 
 describe('CourseCard', () => {
   it('shows course title and keeps details collapsed initially', () => {
-    render(<CourseCard title="React" teacher="Олена" credits={4} />)
+    render(<CourseCard id="c1" title="React" teacher="Олена" credits={4} />)
 
     expect(screen.getByRole('heading', { name: 'React' })).toBeInTheDocument()
     expect(screen.queryByText('Викладач: Олена')).not.toBeInTheDocument()
   })
 
   it('reveals course details when expanded', () => {
-    render(<CourseCard title="React" teacher="Олена" credits={4} />)
+    render(<CourseCard id="c1" title="React" teacher="Олена" credits={4} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Показати' }))
 
@@ -25,6 +25,7 @@ describe('CourseCard', () => {
     const onOpenDetails = vi.fn()
     render(
       <CourseCard
+        id="c1"
         title="React"
         teacher="Олена"
         credits={4}
@@ -36,7 +37,7 @@ describe('CourseCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Обрати курс/ }))
     fireEvent.click(screen.getByRole('button', { name: /Деталі курсу/ }))
 
-    expect(onSelect).toHaveBeenCalledOnce()
-    expect(onOpenDetails).toHaveBeenCalledOnce()
+    expect(onSelect).toHaveBeenCalledWith('c1')
+    expect(onOpenDetails).toHaveBeenCalledWith('c1')
   })
 })
